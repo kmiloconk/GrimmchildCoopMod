@@ -76,6 +76,21 @@ namespace GrimmchildCoopMod
             get { return dead; }
         }
 
+        public bool CanTargetEnemies
+        {
+            get
+            {
+                return isActiveAndEnabled &&
+                       sceneResetComplete &&
+                       !dead &&
+                       !reviving &&
+                       !resting &&
+                       !respawnSleeping &&
+                       !handlingKnightRespawn &&
+                       !receivingHit;
+            }
+        }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
@@ -84,7 +99,10 @@ namespace GrimmchildCoopMod
 
             CreateHurtbox();
 
-
+            if (GetComponent<GrimmchildTargeting>() == null)
+            {
+                gameObject.AddComponent<GrimmchildTargeting>();
+            }
 
             meshRenderers =
                 GetComponentsInChildren<MeshRenderer>(true);
@@ -138,7 +156,7 @@ namespace GrimmchildCoopMod
 
         private void Update()
         {
-
+            
             InputManager.UpdateAttackState();
 
             if (!sceneResetComplete)
@@ -510,9 +528,127 @@ namespace GrimmchildCoopMod
             }
         }
 
+        private bool ConfigureSelectedTargetForAttack()
+        {
+            if (controlFSM == null ||
+                controlFSM.Fsm == null)
+            {
+                return false;
+            }
+
+            FsmState checkState =
+                controlFSM.Fsm.GetState("Check For Target");
+
+            if (checkState == null ||
+                checkState.Actions == null)
+            {
+                return false;
+            }
+
+            // Get the target selected by Player 2.
+            GrimmchildTargeting targeting =
+                GetComponent<GrimmchildTargeting>();
+
+            HealthManager selected =
+                targeting != null
+                    ? targeting.CurrentTarget
+                    : null;
+
+            bool hasSelectedTarget =
+                selected != null &&
+                selected.isActiveAndEnabled &&
+                selected.gameObject.activeInHierarchy &&
+                selected.hp > 0;
+
+            // Find the original FSM Target variable.
+            FsmGameObject targetVariable = null;
+
+            if (controlFSM.Fsm.Variables != null &&
+                controlFSM.Fsm.Variables.GameObjectVariables != null)
+            {
+                foreach (FsmGameObject variable in
+                         controlFSM.Fsm.Variables.GameObjectVariables)
+                {
+                    if (variable != null &&
+                        variable.Name == "Target")
+                    {
+                        targetVariable = variable;
+                        break;
+                    }
+                }
+            }
+
+            if (targetVariable == null)
+            {
+                Modding.Logger.LogError(
+                    "[GrimmchildCoopMod] Attack Target variable not found.");
+
+                return false;
+            }
+
+            // Find the vanilla automatic target search action.
+            CallMethodProper vanillaSearch = null;
+
+            foreach (FsmStateAction action in checkState.Actions)
+            {
+                CallMethodProper call =
+                    action as CallMethodProper;
+
+                if (call == null ||
+                    call.methodName == null ||
+                    call.behaviour == null)
+                {
+                    continue;
+                }
+
+                if (call.methodName.Value == "GetTarget" &&
+                    call.behaviour.Value == "GrimmEnemyRange")
+                {
+                    vanillaSearch = call;
+                    break;
+                }
+            }
+
+            if (vanillaSearch == null)
+            {
+                Modding.Logger.LogError(
+                    "[GrimmchildCoopMod] Vanilla target search action not found.");
+
+                return false;
+            }
+
+            if (hasSelectedTarget)
+            {
+                /*
+                 * The player selected a target.
+                 * Prevent the vanilla search from replacing it.
+                 */
+                vanillaSearch.Enabled = false;
+
+                targetVariable.Value =
+                    selected.gameObject;
+
+                
+            }
+            else
+            {
+                /*
+                 * No selected target.
+                 * Restore the original automatic targeting.
+                 */
+                vanillaSearch.Enabled = true;
+
+                targetVariable.Value = null;
+            }
+
+            return true;
+        }
         private bool StartAttack()
         {
             if (controlFSM == null || IsAttacking())
+                return false;
+
+            if (!ConfigureSelectedTargetForAttack())
                 return false;
 
             UpdateGrimmchildDamage();
@@ -1930,6 +2066,8 @@ namespace GrimmchildCoopMod
                 return;
             }
         }
+
+        
 
     }
 }
