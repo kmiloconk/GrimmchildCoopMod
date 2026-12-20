@@ -2,7 +2,6 @@
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 
@@ -49,8 +48,28 @@ namespace GrimmchildCoopMod
         private bool invulnerableAfterHit;
         private bool deathSequenceComplete;
 
-
         
+        
+        private const float ShortTeleportCooldown = 1.5f;
+
+        private const float ShortDodgeOutTime = 0.16f;
+        private const float ShortDodgeInvisibleTime = 0.30f;
+        private const float ShortDodgeInTime = 0.16f;
+
+        private float shortTeleportCooldownTimer;
+        private bool previousShortTeleportPressed;
+        private InControl.InputDevice shortTeleportDevice;
+
+        private bool shortDodgeActive;
+        private bool shortDodgeInvisible;
+        private Coroutine shortDodgeCoroutine;
+
+       
+
+        public bool IsDodging
+        {
+            get { return shortDodgeActive; }
+        }
 
         public bool IsDead
         {
@@ -119,6 +138,7 @@ namespace GrimmchildCoopMod
 
         private void Update()
         {
+
             InputManager.UpdateAttackState();
 
             if (!sceneResetComplete)
@@ -128,6 +148,8 @@ namespace GrimmchildCoopMod
 
             UpdateMaxHealth();
 
+            UpdateShortTeleport();
+
             if (dead && deathSequenceComplete && !reviving)
             {
                 SetGrimmchildVisible(false);
@@ -135,7 +157,7 @@ namespace GrimmchildCoopMod
             }
 
 
-            if (dead ||reviving ||resting ||receivingHit)
+            if (dead ||reviving ||resting ||receivingHit || shortDodgeActive)
             {
                 return;
             }
@@ -151,6 +173,17 @@ namespace GrimmchildCoopMod
                 resting ||
                 receivingHit)
             {
+                return;
+            }
+
+            if (shortDodgeActive &&
+                !shortDodgeInvisible)
+            {
+                if (body != null)
+                {
+                    body.velocity = Vector2.zero;
+                }
+
                 return;
             }
 
@@ -176,7 +209,10 @@ namespace GrimmchildCoopMod
                 UpdateFacing(input.x);
             }
 
-            UpdateFlyingAnimation();
+            if (!shortDodgeActive)
+            {
+                UpdateFlyingAnimation();
+            }
         }
 
         private void UpdateBenchState()
@@ -245,6 +281,11 @@ namespace GrimmchildCoopMod
                 return;
 
             StopAllCoroutines();
+
+            if (shortDodgeActive)
+            {
+                CancelShortDodge();
+            }
 
             teleporting = false;
             resting = true;
@@ -494,6 +535,244 @@ namespace GrimmchildCoopMod
                    state == "Shoot";
         }
 
+        private void UpdateShortTeleport()
+        {
+            // Update cooldown.
+            if (shortTeleportCooldownTimer > 0f)
+            {
+                shortTeleportCooldownTimer =
+                    Mathf.Max(
+                        0f,
+                        shortTeleportCooldownTimer - Time.deltaTime);
+            }
+
+            InControl.InputDevice device =
+                InputManager.GetPlayer2Device();
+
+            bool currentlyPressed =
+                device != null &&
+                device.RightTrigger.IsPressed;
+
+            // Prevent accidental activation when controllers change.
+            if (!object.ReferenceEquals(
+                shortTeleportDevice,
+                device))
+            {
+                shortTeleportDevice = device;
+                previousShortTeleportPressed = currentlyPressed;
+                return;
+            }
+
+            bool pressedThisFrame =
+                currentlyPressed &&
+                !previousShortTeleportPressed;
+
+            previousShortTeleportPressed = currentlyPressed;
+
+            if (!pressedThisFrame)
+                return;
+
+            if (shortTeleportCooldownTimer > 0f)
+                return;
+
+            // Grimmchild must be available for gameplay.
+            if (dead ||
+                reviving ||
+                resting ||
+                respawnSleeping ||
+                receivingHit ||
+                teleporting ||
+                body == null ||
+                !body.simulated)
+            {
+                return;
+            }
+
+            if (GameManager.instance == null ||
+                !GameManager.instance.IsGameplayScene() ||
+                Time.timeScale <= 0f)
+            {
+                return;
+            }
+
+            // Avoid interfering with the original attack sequence.
+            if (IsAttacking())
+                return;
+
+            if (TryShortTeleport())
+            {
+                shortTeleportCooldownTimer =
+                    ShortTeleportCooldown;
+            }
+        }
+
+        private bool TryShortTeleport()
+        {
+            if (shortDodgeActive ||
+                body == null ||
+                animator == null ||
+                controlFSM == null)
+            {
+                return false;
+            }
+
+            // The FSM must be running.
+            if (!controlFSM.enabled)
+            {
+
+                return false;
+            }
+
+            /*
+             * Do not require the Follow state.
+             * Damage can temporarily change the FSM state.
+             */
+            shortDodgeCoroutine =
+                StartCoroutine(ShortDodgeRoutine());
+
+            return true;
+        }
+
+        private IEnumerator ShortDodgeRoutine()
+        {
+            shortDodgeActive = true;
+
+            body.velocity = Vector2.zero;
+
+            
+            controlFSM.enabled = false;
+
+            animator.enabled = true;
+
+            // Original disappearance animation.
+            PlayVanillaTeleportSound("Tele Start");
+            animator.Play("Tele Out 4");
+
+            yield return new WaitForSeconds(
+                ShortDodgeOutTime);
+
+            // Hide the sprite without disabling colliders.
+            SetShortDodgeSpriteVisible(false);
+
+            PlayVanillaTeleportBurst("Burst Out");
+
+            shortDodgeInvisible = true;
+
+            yield return new WaitForSeconds(
+                ShortDodgeInvisibleTime);
+
+            shortDodgeInvisible = false;
+
+            body.velocity = Vector2.zero;
+
+            // Original black burst at the new position.
+            PlayVanillaTeleportBurst("Spawn");
+
+            // Original reappearance animation.
+            SetShortDodgeSpriteVisible(true);
+
+            PlayVanillaTeleportSound("Spawn");
+
+            animator.Play("Tele In 4");
+
+            yield return new WaitForSeconds(
+                ShortDodgeInTime);
+
+            FinishShortDodge();
+        }
+
+        private void SetShortDodgeSpriteVisible(bool visible)
+        {
+            if (meshRenderers == null)
+                return;
+
+            foreach (MeshRenderer renderer in meshRenderers)
+            {
+                if (renderer == null)
+                    continue;
+
+                /*
+                 * Do not hide the original teleport effects.
+                 */
+                bool isTeleportEffect = false;
+
+                Transform current = renderer.transform;
+
+                while (current != null &&
+                       current != transform)
+                {
+                    if (current.name == "Burst" ||
+                        current.name == "Burst 2")
+                    {
+                        isTeleportEffect = true;
+                        break;
+                    }
+
+                    current = current.parent;
+                }
+
+                if (isTeleportEffect)
+                    continue;
+
+                renderer.enabled = visible;
+            }
+        }
+
+        private void FinishShortDodge()
+        {
+            
+            if (!shortDodgeActive)
+                return;
+
+            shortDodgeInvisible = false;
+            shortDodgeActive = false;
+            shortDodgeCoroutine = null;
+
+            SetShortDodgeSpriteVisible(true);
+
+            if (body != null)
+            {
+                body.velocity = Vector2.zero;
+            }
+
+            if (controlFSM != null)
+            {
+                controlFSM.enabled = true;
+
+                if (!dead && !resting && !reviving)
+                {
+                    controlFSM.SetState("Follow");
+                }
+            }
+
+            if (animator != null &&
+                !dead &&
+                !resting &&
+                !reviving)
+            {
+                animator.Play("Fly 4");
+            }
+
+            GrimmchildHurtbox hurtbox =
+                GetComponentInChildren<GrimmchildHurtbox>(true);
+
+            if (hurtbox != null)
+            {
+                hurtbox.ResetHit();
+            }
+        }
+
+        private void CancelShortDodge()
+        {
+            if (shortDodgeCoroutine != null)
+            {
+                StopCoroutine(shortDodgeCoroutine);
+                shortDodgeCoroutine = null;
+            }
+
+            FinishShortDodge();
+        }
+
         private void UpdateTeleport()
         {
             if (controlFSM == null ||
@@ -593,6 +872,15 @@ namespace GrimmchildCoopMod
         {
             StopAllCoroutines();
 
+            if (shortDodgeActive && !dead)
+            {
+                SetShortDodgeSpriteVisible(true);
+            }
+
+            shortDodgeInvisible = false;
+            shortDodgeActive = false;
+            shortDodgeCoroutine = null;
+
             if (animator != null)
             {
                 animator.enabled = true;
@@ -606,6 +894,10 @@ namespace GrimmchildCoopMod
             teleporting = false;
             teleportTimer = 0f;
             attackCooldownTimer = 0f;
+
+            shortTeleportCooldownTimer = 0f;
+            previousShortTeleportPressed = false;
+            shortTeleportDevice = null;
 
             reviving = false;
             resting = false;
@@ -1072,7 +1364,8 @@ namespace GrimmchildCoopMod
             if (dead ||
                 reviving ||
                 receivingHit ||
-                invulnerableAfterHit)
+                invulnerableAfterHit ||
+                shortDodgeActive)
             {
                 return;
             }
@@ -1504,8 +1797,139 @@ namespace GrimmchildCoopMod
                 maxHealth);
         }
 
-        
 
-        
+        private AudioClip GetVanillaTeleportSound(
+    string stateName)
+        {
+            if (controlFSM == null ||
+                controlFSM.Fsm == null)
+            {
+                return null;
+            }
+
+            FsmState state =
+                controlFSM.Fsm.GetState(stateName);
+
+            if (state == null ||
+                state.Actions == null)
+            {
+                return null;
+            }
+
+            foreach (FsmStateAction action in state.Actions)
+            {
+                AudioPlayerOneShotSingle oneShot =
+                    action as AudioPlayerOneShotSingle;
+
+                if (oneShot != null &&
+                    oneShot.audioClip != null)
+                {
+                    AudioClip clip =
+                        oneShot.audioClip.Value as AudioClip;
+
+                    if (clip != null)
+                        return clip;
+                }
+
+                AudioPlay audioPlay =
+                    action as AudioPlay;
+
+                if (audioPlay != null &&
+                    audioPlay.oneShotClip != null)
+                {
+                    AudioClip clip =
+                        audioPlay.oneShotClip.Value as AudioClip;
+
+                    if (clip != null)
+                        return clip;
+                }
+            }
+
+            return null;
+        }
+
+        private void PlayVanillaTeleportSound(
+            string stateName)
+        {
+            AudioClip clip =
+                GetVanillaTeleportSound(stateName);
+
+            if (clip == null)
+            {
+                Modding.Logger.Log(
+                    "[GrimmchildCoopMod] No one-shot sound found in: " +
+                    stateName);
+
+                return;
+            }
+
+            AudioSource.PlayClipAtPoint(
+                clip,
+                transform.position,
+                0.75f);
+        }
+
+       
+
+        private void PlayVanillaTeleportBurst(string stateName)
+        {
+            if (controlFSM == null ||
+                controlFSM.Fsm == null)
+            {
+                return;
+            }
+
+            FsmState state =
+                controlFSM.Fsm.GetState(stateName);
+
+            if (state == null ||
+                state.Actions == null)
+            {
+                return;
+            }
+
+            foreach (FsmStateAction action in state.Actions)
+            {
+                ActivateGameObject activate =
+                    action as ActivateGameObject;
+
+                if (activate == null)
+                    continue;
+
+                GameObject effect =
+                    controlFSM.Fsm.GetOwnerDefaultTarget(
+                        activate.gameObject);
+
+                if (effect == null ||
+                    effect == gameObject ||
+                    transform.IsChildOf(effect.transform))
+                {
+                    continue;
+                }
+
+                /*
+                 * Move the original effect to Grimmchild's
+                 * current position without changing its depth.
+                 */
+                Vector3 effectPosition =
+                    effect.transform.position;
+
+                effect.transform.position =
+                    new Vector3(
+                        transform.position.x,
+                        transform.position.y,
+                        effectPosition.z);
+
+                /*
+                 * Restart the original effect object.
+                 */
+                effect.SetActive(false);
+                effect.SetActive(true);
+
+
+                return;
+            }
+        }
+
     }
 }

@@ -52,6 +52,7 @@ namespace GrimmchildCoopMod
 
             if (controller == null ||
                 controller.IsDead ||
+                controller.IsDodging ||
                 other == null)
             {
                 return;
