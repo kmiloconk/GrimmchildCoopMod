@@ -99,6 +99,11 @@ namespace GrimmchildCoopMod
 
             CreateHurtbox();
 
+            if (GetComponent<GrimmchildGeoCollector>() == null)
+            {
+                gameObject.AddComponent<GrimmchildGeoCollector>();
+            }
+
             if (GetComponent<GrimmchildTargeting>() == null)
             {
                 gameObject.AddComponent<GrimmchildTargeting>();
