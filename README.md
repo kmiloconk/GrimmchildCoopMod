@@ -1,4 +1,7 @@
+
 # GrimmchildCoopMod
+
+<img width="1672" height="941" alt="Imagen de ChatGPT 21 dic 2026, 03_51_13 p m" src="https://github.com/user-attachments/assets/f3be852b-faa6-477f-8cd5-e03606e368e1" />
 
 **Version 1.5.0**
 
