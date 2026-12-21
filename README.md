@@ -99,7 +99,7 @@ Press the Xbox **X** button to fire Grimmchild's original projectile attack.
 
 Use the **Right Stick** to choose which enemy Grimmchild attacks.
 
-<img width="384" height="288" alt="select" src="https://github.com/user-attachments/assets/4e7c6bff-8493-479a-aae6-54bd8a4cfd2f" />
+<img width="384" height="288" alt="select" src="https://github.com/user-attachments/assets/4e7c6bff-8493-479a-aae6-54bd8a4cfd2f" /> 
 
 <img width="384" height="288" alt="ataqueSelect" src="https://github.com/user-attachments/assets/7ee26385-397b-4b09-bf8d-98bb41aa19db" />
 
@@ -107,7 +107,7 @@ Use the **Right Stick** to choose which enemy Grimmchild attacks.
 
 Press **RT (Right Trigger)** to perform a short teleport-style dodge.
 
-<img width="384" height="288" alt="dogetp" src="https://github.com/user-attachments/assets/41a1e26a-b306-4db6-a616-b2146da765ab" />
+<img width="384" height="288" alt="dogetp" src="https://github.com/user-attachments/assets/a3b9c5cd-5aac-4c1a-be76-0a58aa932651" />
 
 ### Automatic Teleport
 
