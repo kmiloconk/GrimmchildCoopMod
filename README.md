@@ -230,14 +230,6 @@ If a controller is not detected or assigned correctly, try reconnecting it or re
 
 Hollow Knight may send controller vibration to the wrong player, especially when using keyboard + controller or two controllers. This does **not** affect movement, attacks, or controller assignments.
 
-**Optional workaround:** If unwanted vibration occurs, you can disable controller rumble for Hollow Knight:
-
-1. Close the game.
-2. Open `hollow_knight_Data/Config.ini` in the game installation directory.
-3. Under `[Accessibility]`, set `ControllerRumbleMultiplier=0`.
-4. Save the file and restart Hollow Knight.
-
-This disables controller vibration globally for the game. You do not need to change this setting if vibration works correctly for you.
 
 ---
 
