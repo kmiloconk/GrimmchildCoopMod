@@ -99,7 +99,7 @@ Press the Xbox **X** button to fire Grimmchild's original projectile attack.
 
 Use the **Right Stick** to choose which enemy Grimmchild attacks.
 
-<img width="384" height="288" alt="select" src="https://github.com/user-attachments/assets/4e7c6bff-8493-479a-aae6-54bd8a4cfd2f" /> 
+<img width="384" height="288" alt="select" src="https://github.com/user-attachments/assets/4e7c6bff-8493-479a-aae6-54bd8a4cfd2f" />.
 
 <img width="384" height="288" alt="ataqueSelect" src="https://github.com/user-attachments/assets/7ee26385-397b-4b09-bf8d-98bb41aa19db" />
 
@@ -127,7 +127,7 @@ When the Knight rests at a bench, Grimmchild lands and sleeps beside them.
 
 Grimmchild's health is fully restored while resting.
 
-<img width="306" height="116" alt="Grimmchild resting animation" src="https://github.com/user-attachments/assets/9fd33d52-03f4-427f-adfd-3a4e04eeb30e" />
+<img width="306" height="116" alt="Grimmchild resting animation" src="https://github.com/user-attachments/assets/9fd33d52-03f4-427f-adfd-3a4e04eeb30e" />.
 
 <img width="384" height="288" alt="Grimmchild sleeping" src="https://github.com/user-attachments/assets/f2e71050-54a7-47db-bc38-72407ab6803b" />
 
@@ -181,7 +181,7 @@ The flames represent Grimmchild's remaining health:
 - Grimmchild's current health and flames persist between rooms.
 - When Grimmchild is defeated, the HUD reflects their defeated state.
 
-<img width="1916" height="256" alt="Grimmchild health HUD" src="https://github.com/user-attachments/assets/513fdec0-60e0-4859-acf7-ee62ec786ec2" />
+<img width="1916" height="256" alt="Grimmchild health HUD" src="https://github.com/user-attachments/assets/513fdec0-60e0-4859-acf7-ee62ec786ec2" />.
 <img width="1919" height="254" alt="Grimmchild full health HUD" src="https://github.com/user-attachments/assets/f310123c-0602-46ce-aff4-5fc9def9df6a" />
 
 ---
