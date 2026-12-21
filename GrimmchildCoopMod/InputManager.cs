@@ -1,6 +1,6 @@
 ﻿using InControl;
 using UnityEngine;
-
+using System.Collections.Generic;
 
 namespace GrimmchildCoopMod
 {
@@ -20,39 +20,94 @@ namespace GrimmchildCoopMod
 
         public static bool AssignDevices()
         {
-            if (devicesAssigned)
-                return true;
+            List<InputDevice> devices =
+                new List<InputDevice>();
 
-            if (InControl.InputManager.Devices.Count < 2)
-                return false;
-
-            int grimmchildIndex =
-                GrimmchildCoopMod.Settings.GrimmchildController;
-
-            // Por seguridad.
-            if (grimmchildIndex < 0 || grimmchildIndex > 1)
-                grimmchildIndex = 1;
-
-            int knightIndex =
-                grimmchildIndex == 0 ? 1 : 0;
-
-            player1Device =
-                InControl.InputManager.Devices[knightIndex];
-
-            player2Device =
-                InControl.InputManager.Devices[grimmchildIndex];
-
-            if (player1Device == null ||
-                player2Device == null)
+            foreach (InputDevice device in
+                     InControl.InputManager.Devices)
             {
+                if (device != null &&
+                    device != InputDevice.Null &&
+                    device.IsAttached)
+                {
+                    devices.Add(device);
+                }
+            }
+
+            if (devices.Count == 0)
+            {
+                if (devicesAssigned)
+                {
+                    ResetDevices();
+
+                    Modding.Logger.Log(
+                        "[GrimmchildCoopMod] No controllers connected.");
+                }
+
                 return false;
             }
 
+            InputDevice newKnightDevice;
+            InputDevice newGrimmchildDevice;
+
+            if (devices.Count == 1)
+            {
+                newKnightDevice = InputDevice.Null;
+                newGrimmchildDevice = devices[0];
+            }
+            else
+            {
+                
+                int grimmchildIndex =
+                    GrimmchildCoopMod.Settings.GrimmchildController;
+
+                if (grimmchildIndex < 0 ||
+                    grimmchildIndex > 1)
+                {
+                    grimmchildIndex = 1;
+                }
+
+                int knightIndex =
+                    grimmchildIndex == 0 ? 1 : 0;
+
+                newKnightDevice = devices[knightIndex];
+                newGrimmchildDevice = devices[grimmchildIndex];
+            }
+
+            
+            if (devicesAssigned &&
+                object.ReferenceEquals(
+                    player1Device,
+                    newKnightDevice) &&
+                object.ReferenceEquals(
+                    player2Device,
+                    newGrimmchildDevice))
+            {
+                return true;
+            }
+
+            player1Device = newKnightDevice;
+            player2Device = newGrimmchildDevice;
             devicesAssigned = true;
 
-            Modding.Logger.Log("[GrimmchildCoopMod] Knight Controller: " + (knightIndex + 1) + " - " + player1Device.Name);
+            previousAttackPressed = false;
+            previousAttackDevice = null;
+            attackPressedThisFrame = false;
 
-            Modding.Logger.Log("[GrimmchildCoopMod] Grimmchild Controller: " + (grimmchildIndex + 1) + " - " + player2Device.Name);
+            if (devices.Count == 1)
+            {
+                Modding.Logger.Log(
+                    "[GrimmchildCoopMod] Single controller mode: " +
+                    "Knight = Keyboard, Grimmchild = " +
+                    player2Device.Name);
+            }
+            else
+            {
+                Modding.Logger.Log(
+                    "[GrimmchildCoopMod] Dual controller mode: " +
+                    "Knight = " + player1Device.Name +
+                    ", Grimmchild = " + player2Device.Name);
+            }
 
             return true;
         }
@@ -154,6 +209,47 @@ namespace GrimmchildCoopMod
                 .IsPressed;
         }
 
+        public static int GetConnectedControllerCount()
+        {
+            int count = 0;
 
+            foreach (InputDevice device in
+                     InControl.InputManager.Devices)
+            {
+                if (device != null &&
+                    device != InputDevice.Null &&
+                    device.IsAttached)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        public static string[] GetConnectedControllerNames()
+        {
+            List<string> names = new List<string>();
+
+            foreach (InputDevice device in
+                     InControl.InputManager.Devices)
+            {
+                if (device == null ||
+                    device == InputDevice.Null ||
+                    !device.IsAttached)
+                {
+                    continue;
+                }
+
+                string deviceName =
+                    string.IsNullOrEmpty(device.Name)
+                        ? "Unknown Controller"
+                        : device.Name;
+
+                names.Add(deviceName);
+            }
+
+            return names.ToArray();
+        }
     }
 }

@@ -56,7 +56,7 @@ namespace GrimmchildCoopMod
 
         public override string GetVersion()
         {
-            return "1.4.4";
+            return "1.5.0";
         }
 
         public override void Initialize()
@@ -165,8 +165,7 @@ namespace GrimmchildCoopMod
 
         private void LockKnightController()
         {
-            if (!InputManager.AssignDevices())
-                return;
+            InputManager.AssignDevices();
 
             if (InputHandler.Instance == null ||
                 InputHandler.Instance.inputActions == null)
@@ -174,19 +173,25 @@ namespace GrimmchildCoopMod
                 return;
             }
 
-            InputDevice player1 =
+            InputDevice knightDevice =
                 InputManager.GetPlayer1Device();
 
-            if (player1 == null)
-                return;
+            if (knightDevice == null)
+            {
+                knightDevice = InputDevice.Null;
+            }
 
+           
             InputHandler.Instance.inputActions.Device =
-                player1;
+                knightDevice;
 
             InputHandler.Instance.gameController =
-                player1;
+                knightDevice;
 
-            player1.RequestActivation();
+            if (knightDevice != InputDevice.Null)
+            {
+                knightDevice.RequestActivation();
+            }
         }
 
 
@@ -235,42 +240,77 @@ namespace GrimmchildCoopMod
         public List<IMenuMod.MenuEntry> GetMenuData(
             IMenuMod.MenuEntry? toggleButtonEntry)
         {
-            List<IMenuMod.MenuEntry> menu =
-                new List<IMenuMod.MenuEntry>();
+            List<IMenuMod.MenuEntry> menu = new List<IMenuMod.MenuEntry>();
 
 
-            menu.Add(new IMenuMod.MenuEntry
+
+            string[] controllerNames = InputManager.GetConnectedControllerNames();
+
+            if (controllerNames.Length == 1)
             {
-                Name = "Grimmchild ",
+                menu.Add(new IMenuMod.MenuEntry
+                {
+                    Name = "Controller",
 
-                Description =
-                    "Choose which controller is used by Grimmchild.",
+                    Description = "Automatic assignment with one controller.",
 
-                Values = new[]
+                    Values = new[]
+                    {
+                        "Automatic"
+                    },
+
+                    Saver = option =>
+                    {
+                        // Controller assignment is automatic.
+                    },
+
+                    Loader = () => 0
+                });
+            }
+            else
             {
-                "Controller 1",
-                "Controller 2"
-            },
+                string controller1 =
+                    controllerNames.Length > 0
+                        ? controllerNames[0]
+                        : "Not Connected";
 
-                Saver = option =>
+                string controller2 =
+                    controllerNames.Length > 1
+                        ? controllerNames[1]
+                        : "Not Connected";
+
+                menu.Add(new IMenuMod.MenuEntry
                 {
-                    Settings.GrimmchildController = option;
+                    Name = "Controller",
 
-                    InputManager.ResetDevices();
-                },
+                    Description = "Choose which controller is used by Grimmchild.",
 
-                Loader = () =>
-                {
-                    return Settings.GrimmchildController;
-                }
-            });
+                    Values = new[]
+                    {
+                         "1 - " + controller1,
+                         "2 - " + controller2
+                    },
+
+                    Saver = option =>
+                    {
+                        GrimmchildCoopMod.Settings.GrimmchildController = option;
+
+                        InputManager.ResetDevices();
+                    },
+
+                    Loader = () =>
+                    {
+                        return GrimmchildCoopMod.Settings.GrimmchildController;
+                    }
+                });
+            }
+
 
             menu.Add(new IMenuMod.MenuEntry
             {
                 Name = "Grimmchild Damage",
 
-                Description =
-                        "Original damage or scaling with the Knight's current nail damage.",
+                Description = "Original damage or scaling with the Knight's current nail damage.",
 
                 Values = new[]
                 {
@@ -322,5 +362,7 @@ namespace GrimmchildCoopMod
 
             return menu;
         }
+
+        
     }
 }
