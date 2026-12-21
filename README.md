@@ -193,7 +193,8 @@ The flames represent Grimmchild's remaining health:
 
 The mod includes an in-game settings menu where you can customize controller assignment, damage, and vulnerability.
 
-<!-- TODO: Replace with an updated v1.5.0 settings screenshot. -->
+<img width="877" height="354" alt="Captura de pantalla 2026-10-06 003528" src="https://github.com/user-attachments/assets/da1bdad4-ae7a-4380-ba04-0fec6f810de7" />
+
 
 ### Grimmchild Controller
 
@@ -214,7 +215,7 @@ Choose whether Grimmchild can take damage.
 - **Off** — Grimmchild cannot be damaged.
 - **On** — Grimmchild can take damage from enemies, projectiles, and hazards and uses the health, death, and revival systems.
 
-<!-- TODO: Add an updated screenshot showing the v1.5.0 options menu. -->
+<img width="943" height="449" alt="Captura de pantalla 2026-09-10 111936" src="https://github.com/user-attachments/assets/0ab5f3ad-73fc-48f8-b7f2-03811acdff43" />
 
 ---
 
@@ -229,7 +230,7 @@ If a controller is not detected or assigned correctly, try reconnecting it or re
 ### Known Issue: Controller Vibration
 
 Hollow Knight may send controller vibration to the wrong player, especially when using keyboard + controller or two controllers. This does **not** affect movement, attacks, or controller assignments.
-
+If this issue occurs, it is recommended to disable vibration in the game settings.
 
 ---
 
