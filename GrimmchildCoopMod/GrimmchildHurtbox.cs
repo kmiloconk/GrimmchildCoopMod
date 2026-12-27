@@ -68,22 +68,26 @@ namespace GrimmchildCoopMod
                 return;
             }
 
-            DamageHero damageHero =
-                FindDamageHero(other);
+            DamageHero damageHero = FindDamageHero(other);
 
-            bool isHazard =
-                IsHazardObject(other);
-
-            if (damageHero == null && !isHazard)
+            /*
+             * Only active, positive-damage sources
+             * can hurt Grimmchild.
+             */
+            if (damageHero == null ||
+                !damageHero.isActiveAndEnabled ||
+                damageHero.damageDealt <= 0)
+            {
                 return;
+            }
 
             Modding.Logger.Log(
-                "[GrimmchildCoopMod] Grimmchild recibió daño de: " +
+                "[GrimmchildCoopMod] Grimmchild received damage from: " +
                 other.gameObject.name +
-                " | Capa: " +
-                LayerMask.LayerToName(other.gameObject.layer) +
-                " | Tipo: " +
-                (damageHero != null ? "DamageHero" : "Hazard"));
+                " | Damage source: " +
+                damageHero.gameObject.name +
+                " | Damage: " +
+                damageHero.damageDealt);
 
             hitProcessed = true;
 
@@ -92,8 +96,11 @@ namespace GrimmchildCoopMod
 
         private DamageHero FindDamageHero(Collider2D other)
         {
+            if (other == null)
+                return null;
+
             /*
-             * 1. En el mismo objeto del collider.
+             * First, check the collider itself.
              */
             DamageHero damageHero =
                 other.GetComponent<DamageHero>();
@@ -102,7 +109,9 @@ namespace GrimmchildCoopMod
                 return damageHero;
 
             /*
-             * 2. En alguno de sus padres.
+             * Check the collider's parent hierarchy.
+             * This supports enemies whose damage component
+             * is attached to a parent object.
              */
             damageHero =
                 other.GetComponentInParent<DamageHero>();
@@ -111,9 +120,8 @@ namespace GrimmchildCoopMod
                 return damageHero;
 
             /*
-             * 3. En el objeto que contiene el Rigidbody2D.
-             * Muchos proyectiles tienen el collider y DamageHero
-             * repartidos entre hijos diferentes.
+             * Check only the attached Rigidbody2D object.
+             * Do not search through unrelated child objects.
              */
             Rigidbody2D attachedBody =
                 other.attachedRigidbody;
@@ -125,67 +133,11 @@ namespace GrimmchildCoopMod
 
                 if (damageHero != null)
                     return damageHero;
-
-                damageHero =
-                    attachedBody.GetComponentInChildren<DamageHero>(true);
-
-                if (damageHero != null)
-                    return damageHero;
             }
 
-            /*
-             * 4. Busca en el árbol principal del objeto.
-             */
-            Transform root = other.transform.root;
-
-            if (root != null)
-            {
-                damageHero =
-                    root.GetComponentInChildren<DamageHero>(true);
-            }
-
-            return damageHero;
+            return null;
         }
 
-        private bool IsHazardObject(Collider2D other)
-        {
-            Transform current = other.transform;
-
-            /*
-             * Algunos pinchos y peligros utilizan componentes
-             * HazardRespawn en vez de DamageHero.
-             */
-            while (current != null)
-            {
-                Component[] components =
-                    current.GetComponents<Component>();
-
-                foreach (Component component in components)
-                {
-                    if (component == null)
-                        continue;
-
-                    string typeName =
-                        component.GetType().Name;
-
-                    if (typeName.IndexOf(
-                            "HazardRespawn",
-                            StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return true;
-                    }
-                }
-
-                current = current.parent;
-            }
-
-            string layerName =
-                LayerMask.LayerToName(other.gameObject.layer);
-
-            return !string.IsNullOrEmpty(layerName) &&
-                   layerName.IndexOf(
-                       "Hazard",
-                       StringComparison.OrdinalIgnoreCase) >= 0;
-        }
+        
     }
 }

@@ -56,7 +56,7 @@ namespace GrimmchildCoopMod
 
         public override string GetVersion()
         {
-            return "1.5.0";
+            return "1.5.1";
         }
 
         public override void Initialize()
