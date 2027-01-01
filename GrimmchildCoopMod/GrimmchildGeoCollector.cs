@@ -118,7 +118,7 @@ namespace GrimmchildCoopMod
                     pickupEffects.Play(pickupPosition);
                 }
 
-                Modding.Logger.Log(
+                Modding.Logger.LogDebug(
                     "[GrimmchildCoopMod] Grimmchild collected Geo: " +
                     amount);
             }

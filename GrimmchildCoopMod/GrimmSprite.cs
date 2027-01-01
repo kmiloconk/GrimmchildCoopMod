@@ -64,7 +64,7 @@ namespace GrimmchildCoopMod
             RemoveMovementActions(follow);
             RemoveAutomaticTransitions(follow);
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] IA de Grimmchild modificada.");
         }
 
@@ -101,7 +101,7 @@ namespace GrimmchildCoopMod
                 if (actionName == "DistanceFlySmooth" ||
                     actionName == "GrimmChildFly")
                 {
-                    Modding.Logger.Log(
+                    Modding.Logger.LogDebug(
                         "[GrimmchildCoopMod] Acción eliminada: " +
                         actionName);
 
@@ -139,7 +139,7 @@ namespace GrimmchildCoopMod
 
                 if (ContainsTeleportName(destination))
                 {
-                    Modding.Logger.Log(
+                    Modding.Logger.LogDebug(
                         "[GrimmchildCoopMod] Teletransporte automático bloqueado: " +
                         follow.Name + " -> " + destination);
 

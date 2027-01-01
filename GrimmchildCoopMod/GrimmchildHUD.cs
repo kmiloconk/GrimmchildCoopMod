@@ -159,7 +159,7 @@ namespace GrimmchildCoop
                 if (clip != null &&
                     clip.name == clipName)
                 {
-                    Modding.Logger.Log(
+                    Modding.Logger.LogDebug(
                         "[GrimmchildCoopMod] AudioClip found: " +
                         clipName);
 
@@ -167,7 +167,7 @@ namespace GrimmchildCoop
                 }
             }
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] AudioClip not found: " +
                 clipName);
 
@@ -277,7 +277,7 @@ namespace GrimmchildCoop
                 if (sprite != null &&
                     sprite.name == spriteName)
                 {
-                    Modding.Logger.Log(
+                    Modding.Logger.LogDebug(
                         "[GrimmchildCoopMod] HUD sprite found: " +
                         spriteName);
 
@@ -285,7 +285,7 @@ namespace GrimmchildCoop
                 }
             }
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] HUD sprite not found: " +
                 spriteName);
 

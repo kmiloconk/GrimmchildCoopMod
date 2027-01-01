@@ -1121,7 +1121,7 @@ namespace GrimmchildCoopMod
 
             sceneResetComplete = true;
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] Grimmchild reiniciado después del cambio de escena.");
         }
 
@@ -1206,7 +1206,7 @@ namespace GrimmchildCoopMod
 
                 setFsmInt.setValue.Value = damage;
 
-                Modding.Logger.Log(
+                Modding.Logger.LogDebug(
                     "[GrimmchildCoopMod] Daño de Grimmchild configurado: " +
                     damage);
 
@@ -1931,7 +1931,7 @@ namespace GrimmchildCoopMod
 
             GrimmchildHUD.SetHealth(currentHealth);
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] Grimmchild HP restored: " +
                 currentHealth +
                 "/" +

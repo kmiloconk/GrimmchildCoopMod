@@ -304,7 +304,7 @@ namespace GrimmchildCoopMod
 
                 if (sprite.name == targetSpriteName)
                 {
-                    Modding.Logger.Log(
+                    Modding.Logger.LogDebug(
                         "[GrimmchildCoopMod] Original map marker found: " +
                         sprite.name);
 
@@ -312,7 +312,7 @@ namespace GrimmchildCoopMod
                 }
             }
 
-            Modding.Logger.Log(
+            Modding.Logger.LogDebug(
                 "[GrimmchildCoopMod] Original map marker not loaded: " +
                 targetSpriteName);
 
